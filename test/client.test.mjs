@@ -5447,8 +5447,26 @@ async function openWorkspacePreview(list) {
     await v.rerender();
   };
   const entries = () => attrs(pane(), 'data-dsh-bots-preview-folder-entry');
-  return { sessionId, pane, folderClick, entries, reads, rerender: v.rerender };
+  return { sessionId, pane, folderClick, entries, reads, rerender: v.rerender, css: () => collect(findAll(v.tree, (n) => n.props['data-dsh-bots-style'])[0]).join('') };
 }
+
+test('Markdown file previews fill the available pane width while keeping padding, wrapping, and block overflow', async () => {
+  const { pane, css } = await openWorkspacePreview();
+  const [body] = findAll(pane(), (n) => n.props.className === 'dshb-rich dshb-mdf');
+  assert.ok(body, 'Markdown preview renders inside .dshb-rich.dshb-mdf');
+  assert.equal(body.props.style.padding, '16px 22px');
+  assert.equal(body.props.style.maxWidth, undefined);
+  assert.equal(body.props.style.margin, undefined);
+  const styles = css();
+  const rule = styles.match(/\.dshb-preview \.dshb-mdf\{([^}]*)\}/)?.[1];
+  assert.ok(rule, '.dshb-preview .dshb-mdf style rule exists');
+  assert.match(rule, /overflow-wrap:anywhere/);
+  assert.doesNotMatch(rule, /max-width:|margin:0 auto/);
+  const preRule = styles.match(/\.dshb-mdf pre\{([^}]*)\}/)?.[1];
+  assert.match(preRule, /overflow:auto/);
+  const tableRule = styles.match(/\.dshb-mdf-table\{([^}]*)\}/)?.[1];
+  assert.match(tableRule, /overflow-x:auto/);
+});
 
 const folderListing = (path, entries, truncated = false) => ({ ok: true, value: { path, entries, truncated } });
 
